@@ -95,7 +95,8 @@ qx.Mixin.define("qxl.dialog.MDialog", {
 
     /**
      * Whether to triger the cancel button on pressing the "escape" key
-     * (default: true). Depends on the 'allowCancel' property.
+     * (default: true). Depends on the 'allowCancel' property. A confirm dialog
+     * without a cancel button answers with "no" instead.
      */
     cancelOnEscape: {
       check: "Boolean",
@@ -325,17 +326,52 @@ qx.Mixin.define("qxl.dialog.MDialog", {
 
     /**
      * Handles the press on the 'Escape' key
-     * @param  e {qx.event.type.KeyInput}
+     * @param  e {qx.event.type.KeySequence}
      */
     _handleEscape(e) {
-      if (
-        this.isCancelOnEscape() &&
-        e.getKeyCode() === 27 &&
-        this.getContentElement() &&
-        this.isSeeable()
-      ) {
+      if (this.isCancelOnEscape() && this._claimEscape(e)) {
         this._handleCancel();
       }
+    },
+
+    /**
+     * Claims a press on the 'Escape' key for this dialog. All dialogs listen on
+     * the root widget, so the event is marked as handled to keep the others from
+     * reacting to the same key press.
+     * @param  e {qx.event.type.KeySequence}
+     * @return {Boolean} Whether this dialog has to handle the key press
+     */
+    _claimEscape(e) {
+      if (
+        e.getKeyCode() !== 27 ||
+        e.getDefaultPrevented() ||
+        !this.getContentElement() ||
+        !this.isSeeable() ||
+        this._isCovered()
+      ) {
+        return false;
+      }
+      e.preventDefault();
+      return true;
+    },
+
+    /**
+     * Whether another window is on top of this dialog or, if it is embedded, of
+     * the window it belongs to. An embedded dialog outside of any window is only
+     * covered by modal windows.
+     * @return {Boolean}
+     */
+    _isCovered() {
+      let windows = qx.core.Init.getApplication()
+        .getRoot()
+        .getWindows()
+        .filter((win) => win.isVisible());
+      let ownWindow = windows.find(
+        (win) => win === this || qx.ui.core.Widget.contains(win, this)
+      );
+      return windows.some((win) =>
+        ownWindow ? win.getZIndex() > ownWindow.getZIndex() : win.isModal()
+      );
     },
   },
 });
