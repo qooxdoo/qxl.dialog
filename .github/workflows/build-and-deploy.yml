@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
 
       - name: Install
-        run:  npm install @qooxdoo/framework@^7.0.0-beta -g
+        run:  npm install @qooxdoo/framework@^8.0.0-beta.4 -g
               
       # test is only possible in source mode because qx.debug has to be true
       - name: Test
