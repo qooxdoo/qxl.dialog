@@ -1,4 +1,4 @@
-qx.Class.define("qxl.apiviewer.compile.CompilerApi", {
+qx.Class.define("qxl.dialog.compile.CompilerApi", {
   extend: qx.tool.compiler.cli.api.CompilerApi,
 
   members: {
@@ -40,5 +40,5 @@ qx.Class.define("qxl.apiviewer.compile.CompilerApi", {
 });
 
 module.exports = {
-  CompilerApi: qxl.apiviewer.compile.CompilerApi,
+  CompilerApi: qxl.dialog.compile.CompilerApi,
 };
