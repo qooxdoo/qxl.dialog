@@ -168,5 +168,18 @@ qx.Class.define("qxl.dialog.Confirm", {
         this.getCallback().call(this.getContext(), false);
       }
     },
+
+    /**
+     * Without a cancel button, 'Escape' answers with "no", so that the callback
+     * is called in any case.
+     * @override
+     */
+    _handleEscape(e) {
+      if (this.isAllowCancel()) {
+        super._handleEscape(e);
+      } else if (this.isCancelOnEscape() && this._claimEscape(e)) {
+        this._handleNo();
+      }
+    },
   },
 });

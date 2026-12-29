@@ -55,7 +55,7 @@ qx.Class.define("qxl.dialog.Alert", {
      * @override
      */
     _handleEscape(e) {
-      if (e.getKeyCode() === 27) {
+      if (this._claimEscape(e)) {
         this._handleOk();
       }
     },

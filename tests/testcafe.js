@@ -1,3 +1,4 @@
+import {ClientFunction, Selector} from "testcafe";
 import {IdSelector, QxSelector} from "./adapters/TestCafe";
 
 fixture `Testing dialog widgets`
@@ -98,3 +99,68 @@ test('Fill out form', async t => {
     .click(IdSelector(formId + '/buttons/ok'));
 });
 
+fixture `Escape key`
+  .page `http://127.0.0.1:8080`;
+
+test('Escape does not reach an alert that is already closed', async t => {
+  const focused = Selector(() => document.activeElement);
+  await t
+    .click(IdSelector('buttons/alert'))
+    .click(IdSelector('buttons/alert/dialog/buttons/ok'))
+    .pressKey('tab')
+    .expect(focused.innerText).contains('Warning')
+    // the closed alert must not give the focus back to its launch button again
+    .pressKey('esc')
+    .expect(focused.innerText).contains('Warning');
+});
+
+test('Escape closes only the topmost dialog', async t => {
+  const dialog = type => Selector(`div[qxclass='qxl.dialog.${type}']`);
+  // the prompt is on top although it is created before the confirm dialog
+  const openTwoMoreDialogs = ClientFunction(() => {
+    const prompt = new qxl.dialog.Prompt({ message: 'Prompt' });
+    qxl.dialog.Dialog.confirm('Confirm').setAllowCancel(true);
+    prompt.open();
+  });
+  await t.click(IdSelector('buttons/alert'));
+  await openTwoMoreDialogs();
+  // keys only arrive if a widget has the focus, hence the clicks
+  const caption = { offsetX: 20, offsetY: 8 };
+  await t
+    .click(dialog('Prompt').find('input'))
+    .pressKey('esc')
+    .expect(dialog('Prompt').visible).notOk()
+    .expect(dialog('Confirm').visible).ok()
+    .expect(dialog('Alert').visible).ok()
+    .click(dialog('Confirm'), caption)
+    .pressKey('esc')
+    .expect(dialog('Confirm').visible).notOk()
+    .expect(dialog('Alert').visible).ok()
+    .click(dialog('Alert'), caption)
+    .pressKey('esc')
+    .expect(dialog('Alert').visible).notOk();
+});
+
+test('Escape does not reach an embedded form below a dialog', async t => {
+  const openFormAndAlert = ClientFunction(() => {
+    window.embeddedForm = qxl.dialog.DialogEmbed.form('Form', {});
+    qx.core.Init.getApplication().getRoot().add(window.embeddedForm);
+    qxl.dialog.Dialog.alert('Alert');
+  });
+  const isFormVisible = ClientFunction(() => window.embeddedForm.isVisible());
+  const alert = Selector("div[qxclass='qxl.dialog.Alert']");
+  await t.click(IdSelector('buttons'), { offsetX: 1, offsetY: 1 });
+  await openFormAndAlert();
+  await t
+    .click(alert, { offsetX: 20, offsetY: 8 })
+    .pressKey('esc')
+    .expect(alert.visible).notOk()
+    .expect(isFormVisible()).ok();
+});
+
+test('Escape answers a confirm dialog that cannot be cancelled with "no"', async t => {
+  await t
+    .click(IdSelector('buttons/confirm'))
+    .pressKey('esc')
+    .expect(Selector("div[qxclass='qx.ui.basic.Label']").withText('Your answer was: false').visible).ok();
+});

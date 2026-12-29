@@ -96,8 +96,6 @@ qx.Class.define("qxl.dialog.Prompt", {
         function (e) {
           if (e.getKeyCode() === 13) {
             this._handleOk();
-          } else if (e.getKeyCode() === 27) {
-            this._handleCancel();
           }
         },
         this
